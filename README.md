@@ -8,6 +8,15 @@ Open `index.html` in a browser. No build step is required.
 
 For this workspace, a local preview server is also running at `http://localhost:8001`.
 
+## Hero scene
+
+`robots-scene.js` renders the hero with three.js (loaded from jsDelivr): three
+Unitree G1 humanoids running a pass / shoot / rebound drill, plus a 6-axis arm
+doing pick-and-place. The G1s use the official model from MuJoCo Menagerie's
+`unitree_g1` (BSD-3-Clause, Unitree Robotics; see `assets/g1/LICENSE`), decimated
+into `assets/g1/g1.json` + `assets/g1/g1.bin`, and are posed by IK on their real
+joints.
+
 ## Contact form
 
 The inquiry form posts to FormSubmit at `amoghshri1601@gmail.com`. The first real submission may trigger a one-time email confirmation before messages start forwarding.

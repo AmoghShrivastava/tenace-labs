@@ -4,79 +4,115 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Tenace Labs is building the intelligence layer for robots: world models, tactile foundation models, and sim-to-real policy transfer.">
+    <meta name="theme-color" content="#050608">
     <title>Tenace Labs — Intelligence for robots</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=20261128">
   </head>
   <body>
-    <main class="site-shell">
-      <header class="site-header">
-        <a class="brand" href="/" aria-label="Tenace Labs home">
-          <img class="brand-mark" src="assets/tenace-labs-logo.png" alt="">
-          <span>Tenace Labs</span>
-        </a>
-        <div class="header-status"><span class="status-dot"></span> Building in public</div>
-        <nav class="nav-links" aria-label="Site">
-          <a href="#projects">Projects</a>
-          <a href="#contact">Contact</a>
-        </nav>
-      </header>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Tenace Labs home">
+        <img class="brand-mark" src="assets/tenace-labs-logo.png" alt="">
+        <span>Tenace Labs</span>
+      </a>
+      <div class="header-status"><span class="status-dot"></span> Building in public</div>
+      <nav class="nav-links" aria-label="Site">
+        <a href="#projects">Projects</a>
+        <a href="#contact" class="nav-cta">Contact <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
 
-      <section class="intro" aria-labelledby="intro-title">
-        <div class="motion-stage" aria-hidden="true">
+    <main>
+      <section class="hero" aria-labelledby="intro-title">
+        <div class="hero-sticky">
           <canvas class="robot-world" aria-hidden="true"></canvas>
-          <div class="scene-caption">ROBOTICS, IN MOTION <span>01 — 03</span></div>
+          <div class="hero-shade" aria-hidden="true"></div>
+
+          <div class="hud" aria-hidden="true">
+            <span class="hud-corner tl"></span><span class="hud-corner tr"></span><span class="hud-corner bl"></span><span class="hud-corner br"></span>
+          </div>
+
+          <div class="chapters">
+            <article class="chapter is-active" data-chapter="0">
+              <a class="incubator-badge" href="https://create-x.gatech.edu/launch" target="_blank" rel="noreferrer">
+                <img src="assets/create-x-logo.jpg" alt="">
+                <span>Incubated at <strong>Georgia Tech CREATE-X</strong> Launch</span>
+                <span class="incubator-arrow" aria-hidden="true">↗</span>
+              </a>
+              <p class="overline"><span class="overline-index">01</span> The intelligence layer for robots</p>
+              <h1 id="intro-title">We make machines<br><span class="h-dim">learn from the world.</span></h1>
+              <p class="chapter-copy">World models, tactile foundation models, and sim-to-real policy transfer for robots that can sense, predict, and act.</p>
+              <div class="chapter-actions">
+                <a class="btn btn-solid" href="#projects">See the work <span aria-hidden="true">↓</span></a>
+                <a class="btn btn-ghost" href="#contact">Collaborate <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+            <article class="chapter" data-chapter="1">
+              <p class="overline"><span class="overline-index">02</span> Contact-rich manipulation</p>
+              <h2 class="chapter-title">Hands that<br><span class="h-dim">understand force.</span></h2>
+              <p class="chapter-copy">Grasping, stacking, placing. Tactile models that turn raw sensor signals into something a policy can reason about.</p>
+            </article>
+            <article class="chapter" data-chapter="2">
+              <p class="overline"><span class="overline-index">03</span> Sim → real</p>
+              <h2 class="chapter-title">Trained in simulation.<br><span class="h-dim">Built for reality.</span></h2>
+              <p class="chapter-copy">Policies learned in worlds like this one, transferred to hardware that has to deal with friction, noise, and gravity.</p>
+            </article>
+          </div>
+
+          <nav class="chapter-rail" aria-label="Hero chapters">
+            <button type="button" data-goto="0" class="is-active"><span>01</span><i></i><em>Whole-body</em></button>
+            <button type="button" data-goto="1"><span>02</span><i></i><em>Manipulation</em></button>
+            <button type="button" data-goto="2"><span>03</span><i></i><em>Sim → real</em></button>
+          </nav>
+
+          <div class="scroll-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
         </div>
-        <div class="intro-copy">
-          <p class="overline">The intelligence layer for robots</p>
-          <h1 id="intro-title">We make machines<br><span>learn from the world.</span></h1>
-          <p class="intro-description">World models, tactile foundation models, and sim-to-real policy transfer for robots that can sense, predict, and act.</p>
+      </section>
+
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+          <span>World models</span><b>✦</b><span>Tactile foundation models</span><b>✦</b><span>Sim-to-real transfer</span><b>✦</b><span>Whole-body control</span><b>✦</b><span>Dexterous manipulation</span><b>✦</b>
+          <span>World models</span><b>✦</b><span>Tactile foundation models</span><b>✦</b><span>Sim-to-real transfer</span><b>✦</b><span>Whole-body control</span><b>✦</b><span>Dexterous manipulation</span><b>✦</b>
         </div>
-      </section>
+      </div>
 
-      <section class="support-strip" aria-label="Support and affiliation">
-        <div class="support-copy"><span class="tiny-label">Supported by</span><strong>Georgia Tech CREATE-X Launch</strong><span>Atlanta, GA · 2026</span></div>
-        <a class="support-logos" href="https://create-x.gatech.edu/launch" target="_blank" rel="noreferrer" aria-label="Georgia Tech CREATE-X Launch">
-          <img src="assets/georgia-tech-logo.png" alt="Georgia Tech">
-          <span class="logo-divider"></span>
-          <img src="assets/create-x-logo.jpg" alt="CREATE-X">
-          <span class="support-arrow" aria-hidden="true">↗</span>
-        </a>
-      </section>
+      <div class="site-shell">
 
-      <section id="projects" class="projects-section" aria-labelledby="projects-title">
-        <div class="section-topline"><p class="overline">Current projects</p><p class="section-count">04 / active</p></div>
-        <h2 id="projects-title">From contact<br>to capability.</h2>
-        <div class="project-grid">
-          <a class="project-card project-card-lime" href="https://dribble.tenacelabs.com" target="_blank" rel="noreferrer">
-            <div class="project-visual visual-dribble" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="dribble-ball"></span><span class="visual-caption">SIM → REAL</span></div>
-            <div class="project-info"><div class="project-top"><span class="project-index">01</span><span class="project-type">Policy transfer ↗</span></div><h3>Dribble</h3><p>Learning dexterous, contact-rich behavior across simulation and the real world.</p></div>
-          </a>
-          <a class="project-card project-card-blue" href="https://tack.tenacelabs.com" target="_blank" rel="noreferrer">
-            <div class="project-visual visual-tack" aria-hidden="true"><span class="tactile-grid"></span><span class="force-vector vector-a">↗</span><span class="force-vector vector-b">↗</span><span class="visual-caption">FORCE FIELD</span></div>
-            <div class="project-info"><div class="project-top"><span class="project-index">02</span><span class="project-type">World models ↗</span></div><h3>TacK-JEPA</h3><p>Force-native tactile world models grounded in exact robot hand kinematics.</p></div>
-          </a>
-          <a class="project-card project-card-coral" href="https://salty.tenacelabs.com" target="_blank" rel="noreferrer">
-            <div class="project-visual visual-salty" aria-hidden="true"><span class="salt-node node-a"></span><span class="salt-node node-b"></span><span class="salt-node node-c"></span><span class="salt-line line-a"></span><span class="salt-line line-b"></span><span class="visual-caption">ROBUST / ADAPTIVE</span></div>
-            <div class="project-info"><div class="project-top"><span class="project-index">03</span><span class="project-type">Robotics systems ↗</span></div><h3>Salty</h3><p>Tools for building robust robot policies when the environment refuses to cooperate.</p></div>
-          </a>
-          <a class="project-card project-card-violet" href="https://tactility.tenacelabs.com" target="_blank" rel="noreferrer">
-            <div class="project-visual visual-tactility" aria-hidden="true"><span class="touch-wave wave-one"></span><span class="touch-wave wave-two"></span><span class="touch-wave wave-three"></span><span class="touch-point"></span><span class="visual-caption">TOUCH / SIGNAL</span></div>
-            <div class="project-info"><div class="project-top"><span class="project-index">04</span><span class="project-type">Tactile models ↗</span></div><h3>Tactility</h3><p>Representations that turn raw tactile sensor data into something robots can learn from.</p></div>
-          </a>
-        </div>
-      </section>
+        <section id="projects" class="projects-section" aria-labelledby="projects-title">
+          <div class="section-topline" data-reveal><p class="overline">Current projects</p><p class="section-count">04 / active</p></div>
+          <h2 id="projects-title" class="section-title" data-reveal>From contact<br><span class="h-dim">to capability.</span></h2>
+          <div class="project-grid">
+            <a class="project-card card-lime" href="https://dribble.tenacelabs.com" target="_blank" rel="noreferrer" data-reveal>
+              <div class="project-visual" aria-hidden="true"><div class="viz viz-dribble"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="dribble-shadow"></span><span class="dribble-ball"></span></div><span class="visual-caption">SIM → REAL</span><span class="visual-tag">01</span></div>
+              <div class="project-info"><div class="project-top"><span class="project-type">Policy transfer</span><span class="project-arrow">↗</span></div><h3>Dribble</h3><p>Learning dexterous, contact-rich behavior across simulation and the real world.</p></div>
+            </a>
+            <a class="project-card card-blue" href="https://tack.tenacelabs.com" target="_blank" rel="noreferrer" data-reveal>
+              <div class="project-visual" aria-hidden="true"><div class="viz viz-tack"><span class="tactile-grid"></span><span class="force-vector vector-a">↗</span><span class="force-vector vector-b">↗</span></div><span class="visual-caption">FORCE FIELD</span><span class="visual-tag">02</span></div>
+              <div class="project-info"><div class="project-top"><span class="project-type">World models</span><span class="project-arrow">↗</span></div><h3>TacK-JEPA</h3><p>Force-native tactile world models grounded in exact robot hand kinematics.</p></div>
+            </a>
+            <a class="project-card card-coral" href="https://salty.tenacelabs.com" target="_blank" rel="noreferrer" data-reveal>
+              <div class="project-visual" aria-hidden="true"><div class="viz viz-salty"><span class="salt-line line-a"></span><span class="salt-line line-b"></span><span class="salt-line line-c"></span><span class="salt-node node-a"></span><span class="salt-node node-b"></span><span class="salt-node node-c"></span></div><span class="visual-caption">ROBUST / ADAPTIVE</span><span class="visual-tag">03</span></div>
+              <div class="project-info"><div class="project-top"><span class="project-type">Robotics systems</span><span class="project-arrow">↗</span></div><h3>Salty</h3><p>Tools for building robust robot policies when the environment refuses to cooperate.</p></div>
+            </a>
+            <a class="project-card card-violet" href="https://tactility.tenacelabs.com" target="_blank" rel="noreferrer" data-reveal>
+              <div class="project-visual" aria-hidden="true"><div class="viz viz-tactility"><span class="touch-wave wave-one"></span><span class="touch-wave wave-two"></span><span class="touch-wave wave-three"></span><span class="touch-point"></span></div><span class="visual-caption">TOUCH / SIGNAL</span><span class="visual-tag">04</span></div>
+              <div class="project-info"><div class="project-top"><span class="project-type">Tactile models</span><span class="project-arrow">↗</span></div><h3>Tactility</h3><p>Representations that turn raw tactile sensor data into something robots can learn from.</p></div>
+            </a>
+          </div>
+        </section>
 
-      <section id="contact" class="contact-section" aria-labelledby="contact-title">
-        <div><p class="overline">Open channel</p><h2 id="contact-title">Let’s build the<br>physical future.</h2></div>
-        <div class="contact-right"><p>For research collaborations, early access, or thoughtful conversations about physical intelligence.</p><a class="contact-email" href="mailto:amoghshri1601@gmail.com">amoghshri1601@gmail.com <span>↗</span></a><form class="inquiry-form" action="https://formsubmit.co/amoghshri1601@gmail.com" method="POST"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_template" value="table"><input type="hidden" name="_subject" value="New Tenace Labs inquiry"><input type="text" name="_honey" tabindex="-1" autocomplete="off" class="form-honey"><label><span>Subject</span><input name="subject" type="text" autocomplete="off" required></label><label><span>Your email</span><input name="email" type="email" autocomplete="email" required></label><label><span>Inquiry</span><textarea name="message" rows="4" required></textarea></label><button type="submit">Send inquiry <span>↗</span></button><small>By submitting, you agree that we may use your information to respond.</small></form></div>
-      </section>
+        <section id="contact" class="contact-section" aria-labelledby="contact-title">
+          <div data-reveal><p class="overline">Open channel</p><h2 id="contact-title" class="section-title">Let’s build the<br><span class="h-dim">physical future.</span></h2></div>
+          <div class="contact-right" data-reveal><p>For research collaborations, early access, or thoughtful conversations about physical intelligence.</p><a class="contact-email" href="mailto:amoghshri1601@gmail.com">amoghshri1601@gmail.com <span>↗</span></a><form class="inquiry-form" action="https://formsubmit.co/amoghshri1601@gmail.com" method="POST"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_template" value="table"><input type="hidden" name="_subject" value="New Tenace Labs inquiry"><input type="text" name="_honey" tabindex="-1" autocomplete="off" class="form-honey"><label><span>Subject</span><input name="subject" type="text" autocomplete="off" required></label><label><span>Your email</span><input name="email" type="email" autocomplete="email" required></label><label><span>Inquiry</span><textarea name="message" rows="4" required></textarea></label><button type="submit">Send inquiry <span>↗</span></button><small>By submitting, you agree that we may use your information to respond.</small></form></div>
+        </section>
 
-      <footer class="site-footer"><span>© 2026 Tenace Labs</span><span>Georgia Tech and CREATE-X names and marks belong to their respective owners.</span><a href="privacy.html">Privacy ↗</a></footer>
+        <footer class="site-footer"><span>© 2026 Tenace Labs</span><span>Georgia Tech and CREATE-X names and marks belong to their respective owners. Unitree G1 model © Unitree Robotics (BSD-3-Clause), via MuJoCo Menagerie.</span><a href="privacy.html">Privacy ↗</a></footer>
+      </div>
     </main>
-    <script src="script.js"></script>
-    <script type="module" src="robots-scene.js"></script>
+    <script src="script.js?v=20261128"></script>
+    <script type="module" src="robots-scene.js?v=20261128"></script>
   </body>
 </html>
