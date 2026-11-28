@@ -3,7 +3,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/+esm";
 /* ------------------------------------------------------------------ *
  * Tenace Labs — hero arena.
  * Three Unitree G1s (official model, joint-space IK) run a pass/shoot/
- * rebound drill while a 6-axis arm runs an IK pick-and-place loop. Camera flies between shots as the hero scrolls.
+ * rebound drill while a Seeed reBot arm runs an IK pick-and-place loop. Camera flies between shots as the hero scrolls.
  * ------------------------------------------------------------------ */
 
 const ADDONS = "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/";
@@ -142,7 +142,7 @@ const G = 9.81;
   g.beginPath(); g.arc(px(0), pz(base + 14), 1.8 * m, Math.PI, Math.PI * 2); g.stroke();
   g.fillStyle = "rgba(236,232,222,0.14)"; g.font = `600 ${0.7 * m}px "Instrument Sans", Arial, sans-serif`; g.textAlign = "center";
   g.fillText("TENACE LABS", px(0), pz(base + 9.2));
-  g.fillStyle = "rgba(98,230,255,0.22)"; g.font = `500 ${0.18 * m}px "IBM Plex Mono", monospace`;
+  g.fillStyle = "rgba(98,230,255,0.22)"; g.font = `500 ${0.2 * m}px "Archivo", Arial, sans-serif`;
   g.fillText("SIM ARENA 01  ·  PHYSICAL INTELLIGENCE", px(0), pz(base + 9.75));
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -299,13 +299,16 @@ const SOLE = 0.0354; // ankle_roll origin height above the sole
 const PALM = V(0.1, 0, 0.012); // palm centre in wrist_yaw_link frame
 const ZERO = V();
 
-async function loadG1Assets() {
+let creasedNormals;
+async function loadRobotAssets(name) {
   const [meta, buf] = await Promise.all([
-    fetch("assets/g1/g1.json").then((r) => r.json()),
-    fetch("assets/g1/g1.bin").then((r) => r.arrayBuffer()),
+    fetch(`assets/${name}/${name}.json`).then((r) => r.json()),
+    fetch(`assets/${name}/${name}.bin`).then((r) => r.arrayBuffer()),
   ]);
-  let creased = null;
-  try { ({ toCreasedNormals: creased } = await import(`${ADDONS}utils/BufferGeometryUtils.js/+esm`)); } catch { /* smooth normals */ }
+  if (creasedNormals === undefined) {
+    try { creasedNormals = (await import(`${ADDONS}utils/BufferGeometryUtils.js/+esm`)).toCreasedNormals; } catch { creasedNormals = null; }
+  }
+  const creased = creasedNormals;
   const pos = new Uint16Array(buf, 0, meta.posCount);
   const idx = new Uint16Array(buf, meta.posCount * 2);
   const geos = meta.meshes.map((m) => {
@@ -323,9 +326,11 @@ async function loadG1Assets() {
 const _qa = new THREE.Quaternion();
 function setJ(j, q) {
   j.q = clamp(q, j.lo, j.hi);
-  j.o.quaternion.copy(j.q0).multiply(_qa.setFromAxisAngle(j.axis, j.q));
+  if (j.slide) j.o.position.copy(j.p0).addScaledVector(j.axis, j.q);
+  else j.o.quaternion.copy(j.q0).multiply(_qa.setFromAxisAngle(j.axis, j.q));
 }
-function makeG1({ meta, geos }) {
+// Build a three.js hierarchy from a converted MJCF tree (z-up -> y-up).
+function buildRobot({ meta, geos }, matFor) {
   const root = new THREE.Group(); scene.add(root);
   const zup = new THREE.Group(); zup.rotation.x = -Math.PI / 2; root.add(zup);
   const J = {}, B = {};
@@ -335,17 +340,21 @@ function makeG1({ meta, geos }) {
     const q0 = new THREE.Quaternion(b.quat[1], b.quat[2], b.quat[3], b.quat[0]);
     o.quaternion.copy(q0);
     for (const gm of b.geoms) {
-      const mesh = new THREE.Mesh(geos[gm.mesh], gm.mat === "black" ? G1M.black : G1M.metal);
+      const mesh = new THREE.Mesh(geos[gm.mesh], matFor(gm.mat));
       mesh.position.set(...gm.pos);
       mesh.quaternion.set(gm.quat[1], gm.quat[2], gm.quat[3], gm.quat[0]);
       mesh.castShadow = true; mesh.receiveShadow = true;
       o.add(mesh);
     }
     B[b.name] = o;
-    if (b.joint) J[b.joint.name.replace(/_joint$/, "")] = { o, q0, axis: V(...b.joint.axis), lo: b.joint.range[0], hi: b.joint.range[1], q: 0 };
+    if (b.joint) J[b.joint.name.replace(/_joint$/, "")] = { o, q0, p0: o.position.clone(), slide: b.joint.type === "slide", axis: V(...b.joint.axis), lo: b.joint.range[0], hi: b.joint.range[1], q: 0 };
     return o;
   });
   meta.bodies.forEach((b, i) => (b.parent < 0 ? zup : objs[b.parent]).add(objs[i]));
+  return { root, objs, J, B };
+}
+function makeG1(assets) {
+  const { root, objs, J, B } = buildRobot(assets, (m) => (m === "black" ? G1M.black : G1M.metal));
   for (const s of ["left", "right"]) {
     const sg = s === "left" ? 1 : -1;
     setJ(J[`${s}_hip_pitch`], -0.3); setJ(J[`${s}_knee`], 0.6); setJ(J[`${s}_ankle_pitch`], -0.3);
@@ -717,76 +726,160 @@ function poseTeam(simT, dt, frozen) {
   updateNet(simT, tmp.ball, swishAge < 3 ? swishAge : -1);
 }
 
-/* ----------------------------- the arm ---------------------------- */
+/* ----------------- reBot Arm B601 (Seeed Studio) ------------------ *
+ * Official MJCF + meshes from Seeed-Projects/reBot-DevArm (CERN-OHL-W-2.0),
+ * decimated into assets/rebot/. Posed by 6D damped-least-squares IK:
+ * gripper position + gripper pointing straight down, fingers on a world axis.
+ * ------------------------------------------------------------------ */
 const TABLE = V(-2.65, 0.74, -0.9);
-const L1 = 0.42, L2 = 0.38, TOOL = 0.155, SHOULDER_H = 0.27, CUBE = 0.07;
-const arm = (function buildArm() {
-  const a = {};
-  add(scene, rbox(1.5, 0.05, 0.85, 0.015), M.carbon, [TABLE.x, TABLE.y - 0.025, TABLE.z]);
-  add(scene, new THREE.BoxGeometry(1.5, 0.012, 0.012), M.glowOrange, [TABLE.x, TABLE.y - 0.03, TABLE.z + 0.43], [0, 0, 0], false);
-  for (const sx of [-0.68, 0.68]) for (const sz of [-0.36, 0.36]) add(scene, new THREE.CylinderGeometry(0.022, 0.022, TABLE.y - 0.05, 12), M.alu, [TABLE.x + sx, (TABLE.y - 0.05) / 2, TABLE.z + sz]);
-  add(scene, new THREE.BoxGeometry(1.3, 0.03, 0.03), M.alu, [TABLE.x, 0.18, TABLE.z]);
-  a.base = new THREE.Group(); a.base.position.set(TABLE.x, TABLE.y, TABLE.z - 0.18); scene.add(a.base);
-  add(a.base, new THREE.CylinderGeometry(0.115, 0.12, 0.025, 40), M.graphite, [0, 0.0125, 0]);
-  add(a.base, new THREE.CylinderGeometry(0.085, 0.095, 0.075, 40), M.shell, [0, 0.06, 0]);
-  add(a.base, new THREE.TorusGeometry(0.089, 0.0045, 8, 48), M.glowCyan, [0, 0.098, 0], [Math.PI / 2, 0, 0], false);
-  a.turret = new THREE.Group(); a.turret.position.y = 0.1; a.base.add(a.turret);
-  add(a.turret, new THREE.CylinderGeometry(0.075, 0.08, 0.1, 40), M.shell, [0, 0.05, 0]);
-  a.shoulder = new THREE.Group(); a.shoulder.position.y = SHOULDER_H - 0.1; a.turret.add(a.shoulder);
-  add(a.shoulder, cylZ(0.072, 0.16, 40), M.graphite);
-  add(a.shoulder, new THREE.TorusGeometry(0.072, 0.006, 8, 40), M.orange, [0, 0, 0.081]);
-  add(a.shoulder, capsuleX(0.046, L1 - 0.1), M.shell, [L1 / 2, 0, 0]);
-  add(a.shoulder, new THREE.BoxGeometry(L1 - 0.14, 0.012, 0.004), M.glowCyan, [L1 / 2, 0.012, 0.047], [0, 0, 0], false);
-  a.elbow = new THREE.Group(); a.elbow.position.x = L1; a.shoulder.add(a.elbow);
-  add(a.elbow, cylZ(0.056, 0.13, 36), M.graphite);
-  add(a.elbow, new THREE.TorusGeometry(0.056, 0.005, 8, 36), M.orange, [0, 0, 0.066]);
-  add(a.elbow, capsuleX(0.036, L2 - 0.08), M.shell, [L2 / 2, 0, 0]);
-  a.wrist = new THREE.Group(); a.wrist.position.x = L2; a.elbow.add(a.wrist);
-  add(a.wrist, cylZ(0.041, 0.095, 32), M.graphite);
-  a.roll = new THREE.Group(); a.wrist.add(a.roll);
-  add(a.roll, cylX(0.034, 0.05, 32), M.alu, [0.045, 0, 0]);
-  add(a.roll, new THREE.BoxGeometry(0.04, 0.06, 0.13), M.graphite, [0.09, 0, 0]);
-  add(a.roll, new THREE.BoxGeometry(0.004, 0.012, 0.08), M.glowCyan, [0.111, 0, 0], [0, 0, 0], false);
-  a.fingers = [1, -1].map((s) => {
-    const f = new THREE.Group(); f.position.set(0.11, 0, s * 0.05); a.roll.add(f);
-    add(f, new THREE.BoxGeometry(0.075, 0.03, 0.012), M.alu, [0.035, 0, 0]);
-    add(f, new THREE.BoxGeometry(0.035, 0.026, 0.006), M.rubber, [0.05, 0, -s * 0.008]);
-    return f;
-  });
-  a.tip = new THREE.Object3D(); a.tip.position.x = TOOL; a.roll.add(a.tip);
-  return a;
+const CUBE = 0.05;
+const RB = {
+  grey: std({ color: 0x8d9298, metalness: 0.85, roughness: 0.24 }),
+  black: std({ color: 0x141517, metalness: 0.4, roughness: 0.5 }),
+  hardware: std({ color: 0x25272b, metalness: 0.8, roughness: 0.25 }),
+  yellow: std({ color: 0xf5b800, metalness: 0.15, roughness: 0.34, emissive: 0x3a2a00, emissiveIntensity: 0.35 }),
+  metal: std({ color: 0x9aa0a6, metalness: 0.85, roughness: 0.3 }),
+};
+const rebotMat = (m) =>
+  m.includes("yellow") ? RB.yellow
+  : m.includes("anodized") || m.includes("carriage") ? RB.grey
+  : m.includes("hardware") ? RB.hardware
+  : m.includes("silver") || m.includes("metal") ? RB.metal
+  : RB.black;
+
+(function buildBench() {
+  add(scene, rbox(1.1, 0.05, 0.66, 0.015), M.carbon, [TABLE.x, TABLE.y - 0.025, TABLE.z]);
+  add(scene, new THREE.BoxGeometry(1.1, 0.012, 0.012), M.glowOrange, [TABLE.x, TABLE.y - 0.03, TABLE.z + 0.335], [0, 0, 0], false);
+  for (const sx of [-0.5, 0.5]) for (const sz of [-0.28, 0.28]) add(scene, new THREE.CylinderGeometry(0.02, 0.02, TABLE.y - 0.05, 12), M.alu, [TABLE.x + sx, (TABLE.y - 0.05) / 2, TABLE.z + sz]);
+  add(scene, new THREE.BoxGeometry(0.95, 0.03, 0.03), M.alu, [TABLE.x, 0.18, TABLE.z]);
 })();
 
-const cubeMats = [M.orange, M.shell, M.cubeCyan];
-const cubes = cubeMats.map((m) => add(scene, rbox(CUBE, CUBE, CUBE, 0.008), m));
-const spotA = [0, 1, 2].map((i) => V(TABLE.x - 0.42 + i * 0.14, TABLE.y + CUBE / 2, TABLE.z + 0.16));
-const spotB = [0, 1, 2].map((i) => V(TABLE.x + 0.38, TABLE.y + CUBE / 2 + i * CUBE, TABLE.z + 0.12));
+const ARM_BASE = V(TABLE.x, TABLE.y, TABLE.z - 0.2);
+const cubes = [M.orange, M.shell, M.cubeCyan].map((m) => add(scene, rbox(CUBE, CUBE, CUBE, 0.006), m));
+const spotA = [0, 1, 2].map((i) => V(TABLE.x - 0.26 + i * 0.085, TABLE.y + CUBE / 2, TABLE.z + 0.07));
+const spotB = [0, 1, 2].map((i) => V(TABLE.x + 0.24, TABLE.y + CUBE / 2 + i * CUBE, TABLE.z + 0.05));
 for (const p of [...spotA, spotB[0]]) {
-  const sq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.1, 0.1).rotateX(-Math.PI / 2)), new THREE.LineBasicMaterial({ color: new THREE.Color(0x62e6ff).multiplyScalar(2.2), toneMapped: false }));
+  const sq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.075, 0.075).rotateX(-Math.PI / 2)), new THREE.LineBasicMaterial({ color: new THREE.Color(0x62e6ff).multiplyScalar(2.2), toneMapped: false }));
   sq.position.set(p.x, TABLE.y + 0.002, p.z); scene.add(sq);
+}
+
+// 6D damped least squares (position + two tool axes) for the arm.
+const GRASP = V(-0.03, 0, 0); // between the fingertips, end_link frame
+const TOOL_AX = V(1, 0, 0), FINGER_AX = V(0, 1, 0), DOWN = V(0, -1, 0);
+const AXES = [V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1)];
+const _J6 = new Float64Array(36), _A6 = new Float64Array(36), _e6 = new Float64Array(6);
+const _pc = V(), _cur = V(), _er = V(), _jo = V(), _ja = V(), _jc = V(), _fa = V();
+function solveLinear(A, b, m) {
+  for (let c = 0; c < m; c++) {
+    let piv = c;
+    for (let r = c + 1; r < m; r++) if (Math.abs(A[r * m + c]) > Math.abs(A[piv * m + c])) piv = r;
+    if (piv !== c) {
+      for (let k = 0; k < m; k++) { const t = A[c * m + k]; A[c * m + k] = A[piv * m + k]; A[piv * m + k] = t; }
+      const t = b[c]; b[c] = b[piv]; b[piv] = t;
+    }
+    const d = A[c * m + c] || 1e-12;
+    for (let r = c + 1; r < m; r++) {
+      const f = A[r * m + c] / d;
+      if (!f) continue;
+      for (let k = c; k < m; k++) A[r * m + k] -= f * A[c * m + k];
+      b[r] -= f * b[c];
+    }
+  }
+  for (let r = m - 1; r >= 0; r--) {
+    let sum = b[r];
+    for (let k = r + 1; k < m; k++) sum -= A[r * m + k] * b[k];
+    b[r] = sum / (A[r * m + r] || 1e-12);
+  }
+  return b;
+}
+function solvePose(chain, eff, effLocal, target, iters, wRot = 0.22) {
+  const n = chain.length, m = 6, l2 = 0.0006;
+  for (let it = 0; it < iters; it++) {
+    chain[0].o.updateMatrixWorld(true);
+    const mw = eff.matrixWorld;
+    _pc.copy(effLocal).applyMatrix4(mw);
+    _e6[0] = target.x - _pc.x; _e6[1] = target.y - _pc.y; _e6[2] = target.z - _pc.z;
+    _cur.copy(TOOL_AX).transformDirection(mw);
+    _er.crossVectors(_cur, DOWN);
+    _fa.copy(FINGER_AX).transformDirection(mw);
+    let best = AXES[0], bd = -2;
+    for (const a of AXES) { const d = a.dot(_fa); if (d > bd) { bd = d; best = a; } }
+    _er.add(_jc.crossVectors(_fa, best)).multiplyScalar(0.5 * wRot);
+    _e6[3] = _er.x; _e6[4] = _er.y; _e6[5] = _er.z;
+    for (let i = 0; i < n; i++) {
+      const jm = chain[i].o.matrixWorld;
+      _jo.setFromMatrixPosition(jm);
+      _ja.copy(chain[i].axis).transformDirection(jm);
+      _jc.subVectors(_pc, _jo).cross(_ja).negate(); // axis × (p − o)
+      _J6[0 * n + i] = _jc.x; _J6[1 * n + i] = _jc.y; _J6[2 * n + i] = _jc.z;
+      _J6[3 * n + i] = _ja.x * wRot; _J6[4 * n + i] = _ja.y * wRot; _J6[5 * n + i] = _ja.z * wRot;
+    }
+    for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) {
+      let sum = r === c ? l2 : 0;
+      for (let i = 0; i < n; i++) sum += _J6[r * n + i] * _J6[c * n + i];
+      _A6[r * m + c] = sum;
+    }
+    const y = solveLinear(_A6, _e6, m);
+    for (let i = 0; i < n; i++) {
+      let dq = 0;
+      for (let r = 0; r < m; r++) dq += _J6[r * n + i] * y[r];
+      setJ(chain[i], chain[i].q + clamp(dq, -0.25, 0.25));
+    }
+  }
+}
+
+const rebot = { arm: null };
+const ARM_HOME = V(TABLE.x - 0.01, TABLE.y + 0.22, TABLE.z + 0.08);
+// Multi-start: the arm's zero pose is folded against a joint limit, so try a
+// few elbow-up configurations and keep the one that lands on target.
+const SEEDS = [[0, -1.6, -1.6, 0, 0, 0], [0, -2.2, -1.2, 0.5, 0, 0], [0, -1.2, -2.2, -0.5, 0, 0], [0, -2.6, -2.0, 0.8, 0, 0], [0, -1.8, -0.8, 1.2, 0, 0]];
+function armError(r, tgt) {
+  r.root.updateMatrixWorld(true);
+  const p = GRASP.clone().applyMatrix4(r.eff.matrixWorld), ax = TOOL_AX.clone().transformDirection(r.eff.matrixWorld);
+  return p.distanceTo(tgt) + 0.05 * (1 + ax.y); // position + tool-not-down penalty
+}
+function seedReBot(r, tgt) {
+  const yaw = Math.atan2(-(tgt.z - ARM_BASE.z), tgt.x - ARM_BASE.x) + Math.PI / 2; // joint1 toward target
+  let best = null, bestErr = Infinity;
+  for (const s of SEEDS) {
+    r.chain.forEach((j, i) => setJ(j, i === 0 ? wrapPi(yaw) : s[i]));
+    solvePose(r.chain, r.eff, GRASP, tgt, 300);
+    const e = armError(r, tgt);
+    if (e < bestErr) { bestErr = e; best = r.chain.map((j) => j.q); }
+  }
+  r.chain.forEach((j, i) => setJ(j, best[i]));
+  return armError(r, tgt);
+}
+function makeReBot(assets) {
+  const r = buildRobot(assets, rebotMat);
+  r.root.position.copy(ARM_BASE);
+  r.root.rotation.y = -Math.PI / 2; // the arm's +x reach faces the front of the bench
+  r.chain = [1, 2, 3, 4, 5, 6].map((i) => r.J[`joint${i}`]);
+  r.eff = r.B.end_link;
+  seedReBot(r, ARM_HOME);
+  return r;
 }
 
 const ARM = (() => {
   const segs = [], transfers = [];
-  const home = V(TABLE.x - 0.02, TABLE.y + 0.36, TABLE.z + 0.16);
-  let cur = home.clone(), tt = 0, gripState = 0;
-  const above = (p) => p.clone().add(V(0, 0.17, 0));
+  let cur = ARM_HOME.clone(), tt = 0, gripState = 0;
+  const above = (p) => p.clone().add(V(0, 0.085, 0));
   const move = (p, dur, arc = 0, gripTo = null) => {
     segs.push({ t0: tt, t1: tt + dur, from: cur.clone(), to: p.clone(), arc, g0: gripState, g1: gripTo ?? gripState });
     cur = p.clone(); tt += dur; if (gripTo !== null) gripState = gripTo;
   };
   const transfer = (c, from, to) => {
-    move(above(from), 1.0, 0.1); move(from, 0.5); move(from, 0.3, 0, 1);
+    move(above(from), 1.0, 0.06); move(from, 0.5); move(from, 0.3, 0, 1);
     const tGrab = tt;
-    move(above(from), 0.45); move(above(to), 1.05, 0.12); move(to, 0.5);
+    move(above(from), 0.45); move(above(to), 1.05, 0.08); move(to, 0.5);
     const tRelease = tt;
     move(to, 0.3, 0, 0); move(above(to), 0.45);
     transfers.push({ c, tGrab, tRelease, to });
   };
   for (let i = 0; i < 3; i++) transfer(i, spotA[i], spotB[i]);
-  move(home, 1.0, 0.05); move(home, 0.6);
+  move(ARM_HOME, 1.0, 0.03); move(ARM_HOME, 0.6);
   for (let i = 2; i >= 0; i--) transfer(i, spotB[i], spotA[i]);
-  move(home, 1.0, 0.05); move(home, 0.6);
+  move(ARM_HOME, 1.0, 0.03); move(ARM_HOME, 0.6);
   return { segs, transfers, T: tt };
 })();
 
@@ -798,26 +891,15 @@ function poseArm(simT) {
   const p = tmp.a.lerpVectors(seg.from, seg.to, u);
   p.y += Math.sin(u * Math.PI) * seg.arc;
   const grip = lerp(seg.g0, seg.g1, u);
-
-  const lx = p.x - arm.base.position.x, lz = p.z - arm.base.position.z;
-  const yaw = Math.atan2(-lz, lx);
-  const rw = Math.hypot(lx, lz);
-  const hw = p.y - arm.base.position.y + TOOL - SHOULDER_H;
-  const D = Math.min(Math.hypot(rw, hw), L1 + L2 - 1e-3);
-  const th2 = -Math.acos(clamp((D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));
-  const th1 = Math.atan2(hw, rw) - Math.atan2(L2 * Math.sin(th2), L1 + L2 * Math.cos(th2));
-  const th3 = -Math.PI / 2 - th1 - th2;
-  arm.turret.rotation.y = yaw;
-  arm.shoulder.rotation.z = th1;
-  arm.elbow.rotation.z = th2;
-  arm.wrist.rotation.z = th3;
-  arm.roll.rotation.x = yaw;
-  const gap = lerp(0.105, CUBE + 0.004, grip);
-  arm.fingers[0].position.z = gap / 2 + 0.006;
-  arm.fingers[1].position.z = -gap / 2 - 0.006;
-
-  arm.base.updateMatrixWorld(true);
-  const tip = arm.tip.getWorldPosition(tmp.b);
+  let tip = p;
+  const r = rebot.arm;
+  if (r) {
+    solvePose(r.chain, r.eff, GRASP, p, 10);
+    const q = lerp(0.045, CUBE / 2 + 0.001, grip);
+    setJ(r.J.finger_left, q); setJ(r.J.finger_right, -q);
+    r.root.updateMatrixWorld(true);
+    tip = tmp.b.copy(GRASP).applyMatrix4(r.eff.matrixWorld);
+  }
   cubes.forEach((cube, c) => {
     let pos = spotA[c], held = false;
     for (const tr of ARM.transfers) {
@@ -828,7 +910,7 @@ function poseArm(simT) {
     }
     cube.position.copy(held ? tip : pos);
   });
-  for (const tr of ARM.transfers) if (lastArmT < tr.tRelease && t >= tr.tRelease) ripple(tr.to.x, TABLE.y, tr.to.z, 0.16);
+  for (const tr of ARM.transfers) if (lastArmT < tr.tRelease && t >= tr.tRelease) ripple(tr.to.x, TABLE.y, tr.to.z, 0.12);
   lastArmT = t;
 }
 
@@ -894,7 +976,7 @@ function updateDust(t, dt) {
 /* ------------------------------ camera ---------------------------- */
 const SHOTS = [
   { pos: V(2.2, 2.15, 6.7), target: V(1.05, 1.3, -1.1) },
-  { pos: V(-1.05, 1.5, 0.8), target: V(-2.6, 0.92, -0.9) },
+  { pos: V(-1.55, 1.42, 0.42), target: V(-2.66, 0.92, -0.98) },
   { pos: V(-0.4, 6.9, 6.2), target: V(-0.7, 0.4, -1.7) },
 ];
 let W = 1, H = 1, aspect = 1;
@@ -990,7 +1072,9 @@ function frame() {
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (firstFrame) { firstFrame = false; document.documentElement.classList.add("scene-ready"); }
 }
-loadG1Assets()
-  .then((assets) => { team.robots = [0, 1, 2].map(() => makeG1(assets)); })
-  .catch((err) => console.warn("G1 model failed to load", err))
+Promise.all([
+  loadRobotAssets("g1").then((assets) => { team.robots = [0, 1, 2].map(() => makeG1(assets)); }),
+  loadRobotAssets("rebot").then((assets) => { rebot.arm = makeReBot(assets); }),
+])
+  .catch((err) => console.warn("Robot model failed to load", err))
   .finally(frame);
