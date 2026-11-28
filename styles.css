@@ -60,7 +60,7 @@ a { color: inherit; }
 .hud-corner.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
 .hud-corner.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
 
-.chapters { position: absolute; z-index: 3; left: max(32px, calc((100% - 1240px) / 2)); bottom: max(14vh, 96px); width: min(700px, 52vw); height: 0; }
+.chapters { position: absolute; z-index: 3; left: max(32px, calc((100% - 1240px) / 2)); bottom: max(14vh, 96px); width: min(940px, 52vw); height: 0; }
 .chapter { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; transform: translateY(28px); filter: blur(8px); pointer-events: none; transition: opacity .7s var(--ease), transform .9s var(--ease), filter .7s var(--ease); }
 .chapter.is-active { opacity: 1; transform: none; filter: none; pointer-events: auto; transition-delay: .12s; }
 .chapter h1, .chapter-title { margin: 22px 0 22px; font-size: clamp(2.5rem, min(6.1vw, 10.5vh), 6.4rem); font-weight: 500; line-height: .96; letter-spacing: -.065em; }
