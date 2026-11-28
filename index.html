@@ -26,29 +26,8 @@
 
       <section class="intro" aria-labelledby="intro-title">
         <div class="motion-stage" aria-hidden="true">
-          <svg class="robot-arm" viewBox="0 0 520 420" role="presentation">
-            <g class="arm-shadow"><ellipse cx="285" cy="375" rx="170" ry="18"></ellipse></g>
-            <g class="arm-lines">
-              <path d="M24 74H496M24 144H496M24 214H496M24 284H496M24 354H496M74 24V396M144 24V396M214 24V396M284 24V396M354 24V396M424 24V396" />
-            </g>
-            <g class="arm-mechanism">
-              <path class="arm-link arm-link-back" d="M258 307 L205 190"></path>
-              <path class="arm-link arm-link-front" d="M205 190 L333 116"></path>
-              <path class="arm-link-detail link-detail-back" d="M246 283 L202 196"></path>
-              <path class="arm-link-detail link-detail-front" d="M220 183 L326 122"></path>
-              <path class="arm-housing arm-housing-base" d="M220 307 Q258 291 296 307 L304 343 Q258 359 212 343 Z"></path>
-              <path class="arm-housing arm-housing-elbow" d="M184 171 Q205 154 226 171 L232 200 Q205 216 178 200 Z"></path>
-              <path class="arm-housing arm-housing-wrist" d="M319 102 Q333 91 347 102 L351 122 Q333 135 315 122 Z"></path>
-              <circle class="arm-joint arm-joint-base" cx="258" cy="320" r="32"></circle>
-              <circle class="arm-joint arm-joint-elbow" cx="205" cy="190" r="20"></circle>
-              <circle class="arm-joint arm-joint-wrist" cx="333" cy="116" r="12"></circle>
-              <circle class="arm-bolt bolt-base" cx="258" cy="320" r="7"></circle>
-              <circle class="arm-bolt bolt-elbow" cx="205" cy="190" r="5"></circle>
-              <path class="arm-gripper" d="M340 115 L379 93 M340 117 L383 135"></path>
-              <path class="arm-gripper-tip" d="M379 93 l13 -3 M383 135 l13 5"></path>
-            </g>
-            <text x="24" y="388">REACH / CONTACT / RETURN</text>
-          </svg>
+          <canvas class="robot-world" aria-hidden="true"></canvas>
+          <div class="scene-caption">ROBOTICS, IN MOTION <span>01 — 03</span></div>
         </div>
         <div class="intro-copy">
           <p class="overline">The intelligence layer for robots</p>
@@ -98,5 +77,6 @@
       <footer class="site-footer"><span>© 2026 Tenace Labs</span><span>Georgia Tech and CREATE-X names and marks belong to their respective owners.</span><a href="privacy.html">Privacy ↗</a></footer>
     </main>
     <script src="script.js"></script>
+    <script type="module" src="robots-scene.js"></script>
   </body>
 </html>
